@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { PlayerData } from "../../store/gameStore";
 import type { TacticsLineup } from "../../store/generated/TacticsLineup";
+import { useLineupDrag } from "./useLineupDrag";
 import TacticsPlayerTable from "./TacticsPlayerTable";
 
 vi.mock("react-i18next", () => ({
@@ -80,7 +81,9 @@ const lineup: TacticsLineup = {
 };
 
 function renderTable(overrides: Partial<Parameters<typeof TacticsPlayerTable>[0]> = {}) {
+  const { result } = renderHook(() => useLineupDrag(true, new Map(), ["gk", "st"], vi.fn()));
   const handlers = {
+    dragPlayer: result.current,
     onTacticalSelect: vi.fn(),
     onRoleChange: vi.fn(),
     onSlotPositionChange: vi.fn(),
@@ -315,17 +318,21 @@ describe("TacticsPlayerTable", () => {
     expect(handlers.onTacticalSelect).toHaveBeenNthCalledWith(2, "sub1", "bench");
   });
 
+  /** Given a fit substitute and an injured reserve, when the table loads, then only the fit player can be dragged. */
+  it("allows dragging only eligible bench players", () => {
+    renderTable();
+    expect(screen.getByTestId("pitch-bench-player-sub1")).toHaveAttribute("draggable", "true");
+    expect(screen.getByTestId("pitch-bench-player-hurt")).not.toHaveAttribute("draggable");
+  });
+
   /**
    * Given a fit substitute and an injured reserve
    * When the table is drawn
-   * Then nobody can be dragged (the pitch only shows the eleven; a change is two picks), and the
-   *      reserve's injury is shown by his name.
+   * Then the reserve's injury is shown by his name.
    */
-  it("offers no dragging and shows a reserve's injury by his name", () => {
+  it("shows a reserve's injury by his name", () => {
     renderTable();
 
-    expect(screen.getByTestId("pitch-bench-player-sub1")).not.toHaveAttribute("draggable");
-    expect(screen.getByTestId("pitch-bench-player-hurt")).not.toHaveAttribute("draggable");
     expect(within(screen.getByTestId("bench-player-hurt")).getByText("Knock")).toBeInTheDocument();
   });
 

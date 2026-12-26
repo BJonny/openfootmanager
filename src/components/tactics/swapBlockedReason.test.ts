@@ -21,7 +21,7 @@ describe("swapVerdict", () => {
     });
 
     expect(verdict).toEqual({
-      canConfirm: false,
+      nextXiIds: null,
       reason: { kind: "unavailable", playerId: "b1" },
     });
   });
@@ -39,7 +39,7 @@ describe("swapVerdict", () => {
     });
 
     expect(verdict).toEqual({
-      canConfirm: false,
+      nextXiIds: null,
       reason: { kind: "unchecked", playerId: "b1" },
     });
   });
@@ -56,7 +56,7 @@ describe("swapVerdict", () => {
       startingXiIds: xi,
     });
 
-    expect(verdict).toEqual({ canConfirm: false, reason: { kind: "unchanged" } });
+    expect(verdict).toEqual({ nextXiIds: null, reason: { kind: "unchanged" } });
   });
 
   /**
@@ -71,7 +71,7 @@ describe("swapVerdict", () => {
       startingXiIds: xi,
     });
 
-    expect(verdict).toEqual({ canConfirm: true, reason: null });
+    expect(verdict).toEqual({ nextXiIds: ["g", "b1", "d2"], reason: null });
   });
 
   /**
@@ -86,6 +86,6 @@ describe("swapVerdict", () => {
       startingXiIds: xi,
     });
 
-    expect(verdict).toEqual({ canConfirm: false, reason: null });
+    expect(verdict).toEqual({ nextXiIds: null, reason: null });
   });
 });

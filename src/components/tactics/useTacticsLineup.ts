@@ -137,6 +137,7 @@ export function useTacticsLineup({ gameState, onGameUpdate, onWriteError }: UseT
     onWriteError,
   });
   const selection = useLineupSelection({
+    lineupReady: canGradeLineup,
     playersById,
     startingXiIds,
     persistStartingXI: writes.persistStartingXI,
@@ -218,12 +219,7 @@ export function useTacticsLineup({ gameState, onGameUpdate, onWriteError }: UseT
     outOfPositionCount,
     effectiveMatchRoles,
     autoSetPieces,
-    selectedPlayer: selection.selectedPlayer,
-    comparePlayer: selection.comparePlayer,
-    selectedPlayerId: selection.selectedPlayerId,
-    comparePlayerId: selection.comparePlayerId,
-    canConfirmSwap: selection.canConfirmSwap,
-    swapBlockedReason: selection.swapBlockedReason,
+    ...selection,
     handleFormationChange: writes.handleFormationChange,
     handleSlotPositionChange: writes.handleSlotPositionChange,
     handlePlayStyleChange: writes.handlePlayStyleChange,
@@ -231,9 +227,6 @@ export function useTacticsLineup({ gameState, onGameUpdate, onWriteError }: UseT
     handleAssignBestFit,
     handlePromoteBenchPlayer,
     handleDemoteStarter,
-    clearLineupSelection: selection.clearLineupSelection,
-    handleLineupPlayerClick: selection.handleLineupPlayerClick,
-    handleConfirmSwap: selection.handleConfirmSwap,
     handleAssignMatchRole: writes.handleAssignMatchRole,
     handleTacticsPhaseChange: writes.handleTacticsPhaseChange,
   };

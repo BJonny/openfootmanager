@@ -72,7 +72,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 const mockedInvoke = vi.mocked(invoke);
 
-/** The Tactics screen's pitch: what it shows, what it says in words, and that it has no controls. */
+/** The Tactics screen's pitch: what it shows, what it says in words, and how players move. */
 /** A 4-4-2's slots, as the backend lists them: the only positions its lineup can name for one. */
 const FOUR_FOUR_TWO = [
   "Goalkeeper",
@@ -119,10 +119,9 @@ describe("TacticsTab pitch", () => {
    * Given the tactics screen is drawn
    * When the keeper's token on the pitch is looked at
    * Then neither it nor anything in the drawing is a control a keyboard or a screen reader could
-   *      reach (the drawing is hidden from the accessibility tree, so look past that), and it is
-   *      not draggable
+   *      reach (the drawing is hidden from the accessibility tree, so look past that), and the token supports dragging
    */
-  it("shows the pitch without controls", async () => {
+  it("keeps the pitch drawing out of the tab order", async () => {
     render(
       <TacticsTab gameState={makeGameState()} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />,
     );
@@ -136,7 +135,7 @@ describe("TacticsTab pitch", () => {
     }
     expect(focusableIn(drawing as HTMLElement)).toEqual([]);
     expect(token).not.toHaveAttribute("tabindex");
-    expect(token).not.toHaveAttribute("draggable");
+    expect(token).toHaveAttribute("draggable", "true");
   });
 
   /**
@@ -380,14 +379,67 @@ describe("TacticsTab pitch", () => {
     expect(screen.queryByText(/^\d+ squad\.outOfPosition$/)).toBeNull();
   });
 
-  it("offers no dragging anywhere: the table picks and the pitch only shows", () => {
+  async function renderLineup() {
     render(
       <TacticsTab gameState={makeGameState()} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />,
     );
+    await act(async () => {});
+  }
 
-    expect(screen.queryByTestId("bench-player-drag-handle-d5")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("xi-player-drag-handle-d1")).not.toBeInTheDocument();
-    expect(screen.getByTestId("pitch-bench-player-d5")).not.toHaveAttribute("draggable");
+  async function dragPlayer(from: string, to: string) {
+    const source = screen.getByTestId(from);
+    const target = screen.getByTestId(to);
+    const dataTransfer = { setData: vi.fn() };
+    expect(source.draggable).toBe(true);
+    fireEvent.dragStart(source, { dataTransfer });
+    expect(fireEvent.dragOver(target, { dataTransfer })).toBe(false);
+    expect(target).toHaveAttribute("data-drop-target");
+    await act(async () => {
+      fireEvent.drop(target, { dataTransfer });
+      fireEvent.dragEnd(source, { dataTransfer });
+    });
+  }
+
+  /** Given two starters, when one is dropped on the other, then only their slots change. */
+  it.each(["xi", "pitch"])("swaps starters directly on the %s", async (view) => {
+    await renderLineup();
+    await dragPlayer(`${view}-player-d1`, `${view}-player-d2`);
+    expect(mockedInvoke).toHaveBeenCalledWith("set_starting_xi", {
+      careerToken: 0,
+      playerIds: ["gk1", "d2", "d1", "d3", "d4", "m1", "m2", "m3", "m4", "f1", "f2"],
+    });
+    expect(screen.queryByText("tactics.confirmSwap")).toBeNull();
+  });
+
+  /** Given an eligible substitute, when dropped on a pitch token, then he takes that slot. */
+  it("brings a substitute onto the pitch from the table", async () => {
+    await renderLineup();
+    await dragPlayer("pitch-bench-player-d5", "pitch-player-d2");
+    expect(mockedInvoke).toHaveBeenCalledWith("set_starting_xi", {
+      careerToken: 0,
+      playerIds: ["gk1", "d1", "d5", "d3", "d4", "m1", "m2", "m3", "m4", "f1", "f2"],
+    });
+  });
+
+  /** Given a starter, when dragged over his own slot, then the browser cannot drop there. */
+  it("rejects a drop on the same player", async () => {
+    await renderLineup();
+    const source = screen.getByTestId("xi-player-d1");
+    const dataTransfer = { setData: vi.fn() };
+    fireEvent.dragStart(source, { dataTransfer });
+    expect(fireEvent.dragOver(screen.getByTestId("pitch-player-d1"), { dataTransfer })).toBe(true);
+    fireEvent.dragEnd(source);
+    expect(mockedInvoke).not.toHaveBeenCalledWith("set_starting_xi", expect.anything());
+  });
+
+  /** Given a cancelled drag, when another drop arrives, then it cannot reuse the old player. */
+  it("forgets the source after a cancelled drag", async () => {
+    await renderLineup();
+    const source = screen.getByTestId("xi-player-d1");
+    fireEvent.dragStart(source, { dataTransfer: { setData: vi.fn() } });
+    fireEvent.dragEnd(source);
+    fireEvent.drop(screen.getByTestId("xi-player-d2"));
+    expect(mockedInvoke).not.toHaveBeenCalledWith("set_starting_xi", expect.anything());
   });
 
   it("shows a bench player's natural position on the pitch bench cards when it differs from position", async () => {

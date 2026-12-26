@@ -13,6 +13,7 @@ function fixture(persistStartingXI: (ids: string[]) => Promise<boolean>) {
   ]);
   return renderHook(() =>
     useLineupSelection({
+      lineupReady: true,
       playersById,
       startingXiIds: ["starter"],
       persistStartingXI,
