@@ -267,7 +267,7 @@ export default function DashboardSimulatingModal({
   const dismiss = useEffectEvent(() => onDismiss?.());
   useEffect(() => {
     if (!autoDismiss) return;
-    const timer = window.setTimeout(() => dismiss(), 1000);
+    const timer = window.setTimeout(() => dismiss(), 2000);
     return () => window.clearTimeout(timer);
   }, [autoDismiss]);
 

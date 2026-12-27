@@ -212,15 +212,15 @@ describe("DashboardSimulatingModal batch resume", () => {
     expect(screen.queryByText("common.close")).not.toBeInTheDocument();
   });
 
-  /** Given a running batch, when it finishes, then its recap dismisses once after one second. */
-  it("starts the one-second timer when the batch finishes", () => {
+  /** Given a running batch, when it finishes, then its recap dismisses once after two seconds. */
+  it("starts the two-second timer when the batch finishes", () => {
     vi.useFakeTimers();
     const onDismiss = vi.fn();
     const props = { digestEntries: [entryWith([match()])], onDismiss };
     const { rerender } = render(<DashboardSimulatingModal {...props} isBatchAdvancing />);
     vi.advanceTimersByTime(2000);
     rerender(<DashboardSimulatingModal {...props} />);
-    vi.advanceTimersByTime(999);
+    vi.advanceTimersByTime(1999);
     expect(onDismiss).not.toHaveBeenCalled();
     const latestDismiss = vi.fn();
     rerender(<DashboardSimulatingModal {...props} onDismiss={latestDismiss} />);
