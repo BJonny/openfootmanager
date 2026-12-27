@@ -24,6 +24,7 @@ interface PlayerProfileProps {
   player: GamePlayerData;
   gameState: GameStateData;
   isOwnClub: boolean;
+  initialTab?: ProfileTab;
   startWithRenewalModal?: boolean;
   startWithTerminationModal?: boolean;
   onSelectTeam?: (id: string) => void;
@@ -39,6 +40,7 @@ export default function PlayerProfile({
   player,
   gameState,
   isOwnClub,
+  initialTab = "overview",
   startWithRenewalModal = false,
   startWithTerminationModal = false,
   onSelectTeam,
@@ -47,11 +49,11 @@ export default function PlayerProfile({
   const { t, i18n } = useTranslation();
   // The page reuses this instance when another player is opened, so the tab is reset on every
   // change of player (A to B and back to A included), not remembered per player.
-  const [tab, setTab] = useState<ProfileTab>("overview");
+  const [tab, setTab] = useState<ProfileTab>(initialTab);
   const [shownPlayerId, setShownPlayerId] = useState(player.id);
   if (shownPlayerId !== player.id) {
     setShownPlayerId(player.id);
-    setTab("overview");
+    setTab(initialTab);
   }
 
   const data = usePlayerProfileData({ player, currentDate: gameState.clock.current_date });

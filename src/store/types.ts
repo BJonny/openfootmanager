@@ -556,6 +556,7 @@ export interface DelegatedRenewalReportMessageData {
 }
 
 export interface PlayerSelectionOptions {
+  openAttributes?: boolean;
   openRenewal?: boolean;
   openTermination?: boolean;
 }

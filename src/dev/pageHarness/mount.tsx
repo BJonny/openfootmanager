@@ -32,7 +32,7 @@ export async function mountPageHarness(
 ): Promise<ReactDOM.Root> {
   await changeAppLanguage(language);
   const ipc = createHarnessIpc(
-    fixtureHandlers(options, language, page === "profile" ? profile : null),
+    fixtureHandlers(options, language, page === "profile" || page === "tactics" ? profile : null),
   );
   mockWindows("main");
   mockIPC(ipc.handle, { shouldMockEvents: true });

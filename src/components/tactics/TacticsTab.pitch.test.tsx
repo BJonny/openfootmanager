@@ -5,7 +5,6 @@ import TacticsTab from "./TacticsTab";
 import { resetTacticsLineupCache } from "../../hooks/useTacticsLineupProjection";
 import {
   familiarityState,
-  focusableIn,
   makeGameState,
   swapBenchDefenderIn,
 } from "../../test-utils/tacticsTabFixtures";
@@ -115,27 +114,18 @@ describe("TacticsTab pitch", () => {
     expect(control).not.toContainElement(tooltip);
   });
 
-  /**
-   * Given the tactics screen is drawn
-   * When the keeper's token on the pitch is looked at
-   * Then neither it nor anything in the drawing is a control a keyboard or a screen reader could
-   *      reach (the drawing is hidden from the accessibility tree, so look past that), and the token supports dragging
-   */
-  it("keeps the pitch drawing out of the tab order", async () => {
-    render(
-      <TacticsTab gameState={makeGameState()} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />,
-    );
+  /** Given a pitch token, when clicked without dragging, then it opens only its player profile. */
+  it("opens a draggable pitch player's profile on click", async () => {
+    const open = vi.fn();
+    render(<TacticsTab gameState={makeGameState()} onSelectPlayer={open} onGameUpdate={vi.fn()} />);
     await act(async () => {});
-
     const token = screen.getByTestId("pitch-player-gk1");
-    const drawing = token.closest<HTMLElement>('[aria-hidden="true"]');
-    expect(drawing).not.toBeNull();
-    for (const role of ["button", "combobox", "link", "textbox"]) {
-      expect(within(drawing as HTMLElement).queryByRole(role, { hidden: true })).toBeNull();
-    }
-    expect(focusableIn(drawing as HTMLElement)).toEqual([]);
-    expect(token).not.toHaveAttribute("tabindex");
+    fireEvent.click(token);
+    expect(open).toHaveBeenCalledExactlyOnceWith("gk1", { openAttributes: true });
+    expect(token).toHaveRole("button");
+    expect(token).toHaveAccessibleName("GK1");
     expect(token).toHaveAttribute("draggable", "true");
+    expect(mockedInvoke).not.toHaveBeenCalledWith("set_starting_xi", expect.anything());
   });
 
   /**
@@ -401,9 +391,9 @@ describe("TacticsTab pitch", () => {
   }
 
   /** Given two starters, when one is dropped on the other, then only their slots change. */
-  it.each(["xi", "pitch"])("swaps starters directly on the %s", async (view) => {
+  it.each(["xi-row", "pitch-player"])("swaps starters directly on the %s", async (view) => {
     await renderLineup();
-    await dragPlayer(`${view}-player-d1`, `${view}-player-d2`);
+    await dragPlayer(`${view}-d1`, `${view}-d2`);
     expect(mockedInvoke).toHaveBeenCalledWith("set_starting_xi", {
       careerToken: 0,
       playerIds: ["gk1", "d2", "d1", "d3", "d4", "m1", "m2", "m3", "m4", "f1", "f2"],
@@ -414,7 +404,7 @@ describe("TacticsTab pitch", () => {
   /** Given an eligible substitute, when dropped on a pitch token, then he takes that slot. */
   it("brings a substitute onto the pitch from the table", async () => {
     await renderLineup();
-    await dragPlayer("pitch-bench-player-d5", "pitch-player-d2");
+    await dragPlayer("bench-player-d5", "pitch-player-d2");
     expect(mockedInvoke).toHaveBeenCalledWith("set_starting_xi", {
       careerToken: 0,
       playerIds: ["gk1", "d1", "d5", "d3", "d4", "m1", "m2", "m3", "m4", "f1", "f2"],
@@ -424,7 +414,7 @@ describe("TacticsTab pitch", () => {
   /** Given a starter, when dragged over his own slot, then the browser cannot drop there. */
   it("rejects a drop on the same player", async () => {
     await renderLineup();
-    const source = screen.getByTestId("xi-player-d1");
+    const source = screen.getByTestId("xi-row-d1");
     const dataTransfer = { setData: vi.fn() };
     fireEvent.dragStart(source, { dataTransfer });
     expect(fireEvent.dragOver(screen.getByTestId("pitch-player-d1"), { dataTransfer })).toBe(true);
@@ -435,10 +425,10 @@ describe("TacticsTab pitch", () => {
   /** Given a cancelled drag, when another drop arrives, then it cannot reuse the old player. */
   it("forgets the source after a cancelled drag", async () => {
     await renderLineup();
-    const source = screen.getByTestId("xi-player-d1");
+    const source = screen.getByTestId("xi-row-d1");
     fireEvent.dragStart(source, { dataTransfer: { setData: vi.fn() } });
     fireEvent.dragEnd(source);
-    fireEvent.drop(screen.getByTestId("xi-player-d2"));
+    fireEvent.drop(screen.getByTestId("xi-row-d2"));
     expect(mockedInvoke).not.toHaveBeenCalledWith("set_starting_xi", expect.anything());
   });
 

@@ -180,6 +180,7 @@ describe("TacticsPlayerTable", () => {
     expect(screen.queryByRole("option", { name: "tactics.playerRoles.Poacher" })).toBeNull();
     fireEvent.click(screen.getByRole("option", { name: "tactics.playerRoles.BallPlayingKeeper" }));
 
+    expect(handlers.onOpenPlayerProfile).not.toHaveBeenCalled();
     expect(handlers.onRoleChange).toHaveBeenCalledWith("gk", "BallPlayingKeeper");
   });
 
@@ -305,24 +306,45 @@ describe("TacticsPlayerTable", () => {
 
   /**
    * Given a starter and a substitute
-   * When each one's name is pressed
+   * When each one's swap button is pressed
    * Then each is picked for a swap from his own section.
    */
-  it("picks a starter or a substitute for a swap from his name", () => {
+  it("picks a starter or a substitute from the swap button", () => {
     const handlers = renderTable();
 
-    fireEvent.click(screen.getByTestId("xi-player-gk"));
-    fireEvent.click(screen.getByTestId("pitch-bench-player-sub1"));
+    fireEvent.click(screen.getByRole("button", { name: "tactics.selectForSwap: GK" }));
+    fireEvent.click(screen.getByTestId("swap-player-sub1"));
 
+    expect(handlers.onOpenPlayerProfile).not.toHaveBeenCalled();
     expect(handlers.onTacticalSelect).toHaveBeenNthCalledWith(1, "gk", "xi");
     expect(handlers.onTacticalSelect).toHaveBeenNthCalledWith(2, "sub1", "bench");
+  });
+
+  /** Given a lineup, when a player is clicked, then only that profile opens. */
+  it.each([
+    ["xi-player-gk", "gk"],
+    ["bench-player-sub1", "sub1"],
+    ["pitch-bench-player-hurt", "hurt"],
+  ])("opens the profile from %s without selecting a swap", (target, id) => {
+    const handlers = renderTable();
+    fireEvent.click(screen.getByTestId(target));
+    expect(handlers.onOpenPlayerProfile).toHaveBeenCalledExactlyOnceWith(id);
+    expect(handlers.onTacticalSelect).not.toHaveBeenCalled();
+  });
+
+  /** Given a draggable row, when its menu opens, then the player profile stays closed. */
+  it("keeps menu clicks separate from profile clicks", () => {
+    const handlers = renderTable();
+    const row = screen.getByTestId("xi-row-st");
+    fireEvent.click(within(row).getByRole("button", { name: "common.playerActions" }));
+    expect(handlers.onOpenPlayerProfile).not.toHaveBeenCalled();
   });
 
   /** Given a fit substitute and an injured reserve, when the table loads, then only the fit player can be dragged. */
   it("allows dragging only eligible bench players", () => {
     renderTable();
-    expect(screen.getByTestId("pitch-bench-player-sub1")).toHaveAttribute("draggable", "true");
-    expect(screen.getByTestId("pitch-bench-player-hurt")).not.toHaveAttribute("draggable");
+    expect(screen.getByTestId("bench-player-sub1")).toHaveAttribute("draggable", "true");
+    expect(screen.getByTestId("bench-player-hurt")).not.toHaveAttribute("draggable");
   });
 
   /**
@@ -360,6 +382,6 @@ describe("TacticsPlayerTable", () => {
 
     expect(screen.getByRole("table").parentElement).toHaveClass("overflow-auto", "h-full");
     expect(screen.getByTestId("xi-row-st")).toHaveAttribute("data-accent", "selected");
-    expect(screen.getByTestId("xi-player-st")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("swap-player-st")).toHaveAttribute("aria-pressed", "true");
   });
 });

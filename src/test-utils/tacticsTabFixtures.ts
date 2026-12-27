@@ -221,8 +221,8 @@ export const makeGameState = (): GameStateData => {
  * the table, pick the other, then confirm in the comparison.
  */
 export const swapBenchDefenderIn = () => {
-  fireEvent.click(screen.getByTestId("pitch-bench-player-d5"));
-  fireEvent.click(screen.getByTestId("xi-player-d1"));
+  fireEvent.click(screen.getByTestId("swap-player-d5"));
+  fireEvent.click(screen.getByTestId("swap-player-d1"));
   fireEvent.click(screen.getByRole("button", { name: "tactics.confirmSwap" }));
 };
 

@@ -82,6 +82,9 @@ export default function DashboardWorkspaceContent({
           player={selectedPlayer}
           gameState={gameState}
           isOwnClub={selectedPlayer.team_id === gameState.manager.team_id}
+          initialTab={
+            profileNavigation.selectedPlayerOptions?.openAttributes ? "attributes" : "overview"
+          }
           startWithRenewalModal={profileNavigation.selectedPlayerOptions?.openRenewal === true}
           startWithTerminationModal={
             profileNavigation.selectedPlayerOptions?.openTermination === true

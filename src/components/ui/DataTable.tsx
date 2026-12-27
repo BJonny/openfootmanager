@@ -1,5 +1,12 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { Fragment, type MouseEvent, type ReactNode, useId, useState } from "react";
+import {
+  Fragment,
+  type HTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+  useId,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { SortDirection } from "../../lib/sortRows";
 import { isOnControl } from "./clickTarget";
@@ -62,6 +69,12 @@ interface DataTableProps<Row> {
    * then says so (`aria-pressed`), so a screen reader hears the choice and not only a colour.
    */
   rowPressed?: (row: Row) => boolean;
+  rowDrag?: (
+    row: Row,
+  ) => Pick<
+    HTMLAttributes<HTMLTableRowElement>,
+    "draggable" | "onDragStart" | "onDragOver" | "onDragLeave" | "onDrop" | "onDragEnd"
+  > & { "data-drop-target"?: boolean };
   /**
    * A right-click on the row, for its menu: the row and the pointer's place. The browser's own menu
    * stays shut. The keyboard reaches the same menu through `rowAction`.
@@ -189,6 +202,7 @@ export function DataTable<Row>({
   rowAction,
   rowAccent,
   rowPressed,
+  rowDrag,
   onRowContextMenu,
   primaryAside,
   loading = false,
@@ -325,6 +339,7 @@ export function DataTable<Row>({
                   onToggleDetails={() => toggleDetails(key)}
                   onOpen={onOpen}
                   rowPressed={rowPressed}
+                  rowDrag={rowDrag}
                   onRowContextMenu={onRowContextMenu}
                   primaryAside={primaryAside}
                   rowAction={rowAction}
@@ -353,6 +368,7 @@ interface DataTableRowProps<Row> {
   onToggleDetails: () => void;
   onOpen: DataTableProps<Row>["onOpen"];
   rowPressed: DataTableProps<Row>["rowPressed"];
+  rowDrag: DataTableProps<Row>["rowDrag"];
   onRowContextMenu: DataTableProps<Row>["onRowContextMenu"];
   primaryAside: DataTableProps<Row>["primaryAside"];
   rowAction: DataTableProps<Row>["rowAction"];
@@ -373,6 +389,7 @@ function DataTableRow<Row>({
   onToggleDetails,
   onOpen,
   rowPressed,
+  rowDrag,
   onRowContextMenu,
   primaryAside,
   rowAction,
@@ -383,12 +400,14 @@ function DataTableRow<Row>({
     <Fragment>
       {/* A pointer convenience only: the keyboard opens the row from the name's button. */}
       <tr
+        {...rowDrag?.(row)}
         data-testid={rowTestId?.(row)}
         data-accent={accent ?? undefined}
         onClick={
           onOpen
             ? (event) => {
-                if (!isOnControl(event)) onOpen(row);
+                if (event.currentTarget.contains(event.target as Node) && !isOnControl(event))
+                  onOpen(row);
               }
             : undefined
         }
@@ -400,7 +419,7 @@ function DataTableRow<Row>({
               }
             : undefined
         }
-        className={`hover:bg-hover ${onOpen ? "cursor-pointer" : ""}`}
+        className={`hover:bg-hover ${rowDrag ? "select-none [&_img]:pointer-events-none [&[draggable=true]]:cursor-grab data-drop-target:ring-2 data-drop-target:ring-inset data-drop-target:ring-focus" : ""} ${onOpen ? "cursor-pointer" : ""}`}
       >
         {columns.map((column, index) => (
           <td

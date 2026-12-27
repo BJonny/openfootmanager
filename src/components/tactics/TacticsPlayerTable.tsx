@@ -1,4 +1,4 @@
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, Shuffle } from "lucide-react";
 import type { useLineupDrag } from "./useLineupDrag";
 import type { JSX } from "react";
 import { type MutableRefObject, useEffect, useRef, useState } from "react";
@@ -63,8 +63,7 @@ interface TacticsPlayerTableProps {
 /**
  * The Tactics player table: one row per pitch slot for the eleven, then the substitutes and the
  * reserves. Each row shows its number, position, picture, name, the positions he can play (with
- * the slot's fit), his role there, morale, condition and rating. Picking a name selects him for a
- * swap, as the list did; the row's menu (right-click or its button) holds the rest.
+ * the slot's fit), his role there, morale, condition and rating. A click opens the profile. The swap button keeps comparison available without dragging.
  */
 export default function TacticsPlayerTable(props: TacticsPlayerTableProps): JSX.Element {
   const { t } = useTranslation();
@@ -92,7 +91,9 @@ export default function TacticsPlayerTable(props: TacticsPlayerTableProps): JSX.
       columns={columns}
       rows={rows}
       rowKey={(row) => row.player.id}
-      rowName={(row) => row.player.match_name}
+      rowName={(row) => row.player.match_name || row.player.full_name}
+      onOpen={(row) => props.onOpenPlayerProfile(row.player.id)}
+      rowDrag={(row) => props.dragPlayer(row.player)}
       scrollsItself
       groupOf={(row) => ({ key: row.group, title: groupTitle[row.group] })}
       rowTestId={(row) =>
@@ -107,9 +108,12 @@ export default function TacticsPlayerTable(props: TacticsPlayerTableProps): JSX.
         const point = contextMenuPoint(event, event.currentTarget);
         menuRefs.current.get(row.player.id)?.open(point.x, point.y);
       }}
-      primaryAside={(row) =>
-        row.player.injury ? <InjuryBadge injury={row.player.injury} /> : null
-      }
+      primaryAside={(row) => (
+        <>
+          <SwapButton row={row} props={props} />
+          {row.player.injury && <InjuryBadge injury={row.player.injury} />}
+        </>
+      )}
       rowAction={{
         header: t("common.actions"),
         cell: (row) => (
@@ -223,7 +227,17 @@ function tableColumns(
       key: "player",
       header: t("common.player"),
       primary: true,
-      cell: (row) => <PlayerName row={row} props={props} />,
+      cell: ({ player, group }) => (
+        <span
+          data-testid={
+            group === "xi" ? `xi-player-${player.id}` : `pitch-bench-player-${player.id}`
+          }
+          className="flex min-w-0 items-center gap-2"
+        >
+          <PlayerAvatar player={player} />
+          <span className="truncate font-semibold">{player.match_name || player.full_name}</span>
+        </span>
+      ),
     },
     {
       key: "positions",
@@ -311,30 +325,31 @@ function tableColumns(
   ];
 }
 
-/** The name: the swap's pick button, with his picture. */
-function PlayerName({
+function SwapButton({
   row,
   props,
 }: {
   row: TableRow;
   props: TacticsPlayerTableProps;
 }): JSX.Element {
-  const section: SquadSection = row.group === "xi" ? "xi" : "bench";
+  const { t } = useTranslation();
+  const selected = row.player.id === props.selectedPlayerId;
+  const action = selected
+    ? t("tactics.clearSelection")
+    : props.selectedPlayerId
+      ? t("tactics.compareWithSelected")
+      : t("tactics.selectForSwap");
   return (
     <button
       type="button"
-      data-testid={
-        section === "xi" ? `xi-player-${row.player.id}` : `pitch-bench-player-${row.player.id}`
-      }
-      {...props.dragPlayer(row.player)}
-      aria-pressed={row.player.id === props.selectedPlayerId}
-      onClick={() => props.onTacticalSelect(row.player.id, section)}
-      className="select-none [&_img]:pointer-events-none [&[draggable=true]]:cursor-grab data-drop-target:ring-2 data-drop-target:ring-focus inline-flex min-w-0 items-center gap-2 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      data-testid={`swap-player-${row.player.id}`}
+      aria-pressed={selected}
+      aria-label={`${action}: ${row.player.match_name || row.player.full_name}`}
+      title={action}
+      onClick={() => props.onTacticalSelect(row.player.id, row.group === "xi" ? "xi" : "bench")}
+      className="shrink-0 rounded p-1.5 text-fg-muted hover:bg-sunken hover:text-fg aria-pressed:bg-selected-fill aria-pressed:text-on-brand focus-visible:ring-2 focus-visible:ring-focus"
     >
-      <PlayerAvatar player={row.player} />
-      <span className="truncate font-semibold">
-        {row.player.match_name || row.player.full_name}
-      </span>
+      <Shuffle aria-hidden="true" className="h-4 w-4" />
     </button>
   );
 }
