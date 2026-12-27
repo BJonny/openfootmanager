@@ -201,11 +201,50 @@ describe("DashboardSimulatingModal batch resume", () => {
     expect(screen.queryByText("dashboard.digestStop")).not.toBeInTheDocument();
   });
 
-  it("returns to the done state with Close once the batch lands", () => {
-    render(<DashboardSimulatingModal digestEntries={[entryWith([match()])]} onDismiss={vi.fn()} />);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
+  /** Given a completed advance, when Done appears, then there is no Close button. */
+  it("shows Done without a Close button", () => {
+    render(<DashboardSimulatingModal digestEntries={[entryWith([match()])]} onDismiss={vi.fn()} />);
     expect(screen.getByText("dashboard.digestDone")).toBeInTheDocument();
-    expect(screen.getByText("common.close")).toBeInTheDocument();
+    expect(screen.queryByText("common.close")).not.toBeInTheDocument();
+  });
+
+  /** Given a running batch, when it finishes, then its recap dismisses once after two seconds. */
+  it("starts the two-second timer when the batch finishes", () => {
+    vi.useFakeTimers();
+    const onDismiss = vi.fn();
+    const props = { digestEntries: [entryWith([match()])], onDismiss };
+    const { rerender } = render(<DashboardSimulatingModal {...props} isBatchAdvancing />);
+    vi.advanceTimersByTime(2000);
+    rerender(<DashboardSimulatingModal {...props} />);
+    vi.advanceTimersByTime(1999);
+    expect(onDismiss).not.toHaveBeenCalled();
+    const latestDismiss = vi.fn();
+    rerender(<DashboardSimulatingModal {...props} onDismiss={latestDismiss} />);
+    vi.advanceTimersByTime(1);
+    expect(latestDismiss).toHaveBeenCalledOnce();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  /** Given a pending dismissal, when an attention event needs a decision, then it stays open. */
+  it("cancels the timer when a decision replaces the recap", () => {
+    vi.useFakeTimers();
+    const onDismiss = vi.fn();
+    const props = { digestEntries: [entryWith([match()])], onDismiss };
+    const { rerender } = render(<DashboardSimulatingModal {...props} />);
+    vi.advanceTimersByTime(500);
+    rerender(
+      <DashboardSimulatingModal
+        {...props}
+        stopReason={{ kind: "event", events: ["highPriorityInbox"] }}
+      />,
+    );
+    vi.advanceTimersByTime(2000);
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(screen.getByText("dashboard.digestContinue")).toBeInTheDocument();
   });
 });
 
