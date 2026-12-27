@@ -13,6 +13,7 @@ import { useMatchCommands } from "./useMatchCommands";
 import { MatchScoreboard } from "./MatchScoreboard";
 import { MatchSidebar } from "./MatchSidebar";
 import { type ActivePanel, MatchLivePanels } from "./MatchLivePanels";
+import { LivePitch } from "./LivePitch";
 import { useMatchStepping } from "./useMatchStepping";
 
 interface MatchLiveProps {
@@ -117,6 +118,16 @@ export default function MatchLive({
     >
       <div className="min-h-0 flex-1 flex overflow-hidden">
         <MatchLivePanels
+          pitch={
+            <LivePitch
+              snapshot={snapshot}
+              numbers={playerJerseyMap}
+              homeColor={homeTeamColor}
+              awayColor={awayTeamColor}
+              pace={pace}
+              running={isRunning && !showSubPanel}
+            />
+          }
           activePanel={activePanel}
           onSelectPanel={setActivePanel}
           panelRef={matchPanelRef}
