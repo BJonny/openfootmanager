@@ -1,4 +1,4 @@
-import { MoreVertical, Shuffle } from "lucide-react";
+import { MoreVertical } from "lucide-react";
 import type { useLineupDrag } from "./useLineupDrag";
 import type { JSX } from "react";
 import { type MutableRefObject, useEffect, useRef, useState } from "react";
@@ -63,7 +63,7 @@ interface TacticsPlayerTableProps {
 /**
  * The Tactics player table: one row per pitch slot for the eleven, then the substitutes and the
  * reserves. Each row shows its number, position, picture, name, the positions he can play (with
- * the slot's fit), his role there, morale, condition and rating. A click opens the profile. The swap button keeps comparison available without dragging.
+ * the slot's fit), his role there, morale, condition and rating. Click a row to open Attributes or drag it to swap players.
  */
 export default function TacticsPlayerTable(props: TacticsPlayerTableProps): JSX.Element {
   const { t } = useTranslation();
@@ -108,12 +108,9 @@ export default function TacticsPlayerTable(props: TacticsPlayerTableProps): JSX.
         const point = contextMenuPoint(event, event.currentTarget);
         menuRefs.current.get(row.player.id)?.open(point.x, point.y);
       }}
-      primaryAside={(row) => (
-        <>
-          <SwapButton row={row} props={props} />
-          {row.player.injury && <InjuryBadge injury={row.player.injury} />}
-        </>
-      )}
+      primaryAside={(row) =>
+        row.player.injury ? <InjuryBadge injury={row.player.injury} /> : null
+      }
       rowAction={{
         header: t("common.actions"),
         cell: (row) => (
@@ -323,35 +320,6 @@ function tableColumns(
       },
     },
   ];
-}
-
-function SwapButton({
-  row,
-  props,
-}: {
-  row: TableRow;
-  props: TacticsPlayerTableProps;
-}): JSX.Element {
-  const { t } = useTranslation();
-  const selected = row.player.id === props.selectedPlayerId;
-  const action = selected
-    ? t("tactics.clearSelection")
-    : props.selectedPlayerId
-      ? t("tactics.compareWithSelected")
-      : t("tactics.selectForSwap");
-  return (
-    <button
-      type="button"
-      data-testid={`swap-player-${row.player.id}`}
-      aria-pressed={selected}
-      aria-label={`${action}: ${row.player.match_name || row.player.full_name}`}
-      title={action}
-      onClick={() => props.onTacticalSelect(row.player.id, row.group === "xi" ? "xi" : "bench")}
-      className="shrink-0 rounded p-1.5 text-fg-muted hover:bg-sunken hover:text-fg aria-pressed:bg-selected-fill aria-pressed:text-on-brand focus-visible:ring-2 focus-visible:ring-focus"
-    >
-      <Shuffle aria-hidden="true" className="h-4 w-4" />
-    </button>
-  );
 }
 
 /** The player whose slot select the manager just committed, and when: the focus returns to it. */

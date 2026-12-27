@@ -306,18 +306,26 @@ describe("TacticsPlayerTable", () => {
 
   /**
    * Given a starter and a substitute
-   * When each one's swap button is pressed
+   * When each is chosen from the row menu
    * Then each is picked for a swap from his own section.
    */
-  it("picks a starter or a substitute from the swap button", () => {
+  it("picks a starter or a substitute from the row menu", () => {
     const handlers = renderTable();
 
-    fireEvent.click(screen.getByRole("button", { name: "tactics.selectForSwap: GK" }));
-    fireEvent.click(screen.getByTestId("swap-player-sub1"));
+    for (const id of ["xi-row-gk", "bench-player-sub1"]) {
+      fireEvent.contextMenu(screen.getByTestId(id));
+      fireEvent.click(screen.getByRole("menuitem", { name: "tactics.selectForSwap" }));
+    }
 
     expect(handlers.onOpenPlayerProfile).not.toHaveBeenCalled();
     expect(handlers.onTacticalSelect).toHaveBeenNthCalledWith(1, "gk", "xi");
     expect(handlers.onTacticalSelect).toHaveBeenNthCalledWith(2, "sub1", "bench");
+  });
+
+  /** Given the player table, when it renders, then there is no separate swap button. */
+  it("keeps swap buttons out of the player rows", () => {
+    renderTable();
+    expect(screen.queryAllByRole("button", { name: /tactics.selectForSwap/ })).toHaveLength(0);
   });
 
   /** Given a lineup, when a player is clicked, then only that profile opens. */
@@ -382,6 +390,7 @@ describe("TacticsPlayerTable", () => {
 
     expect(screen.getByRole("table").parentElement).toHaveClass("overflow-auto", "h-full");
     expect(screen.getByTestId("xi-row-st")).toHaveAttribute("data-accent", "selected");
-    expect(screen.getByTestId("swap-player-st")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.contextMenu(screen.getByTestId("xi-row-st"));
+    expect(screen.getByRole("menuitem", { name: "tactics.clearSelection" })).toBeVisible();
   });
 });

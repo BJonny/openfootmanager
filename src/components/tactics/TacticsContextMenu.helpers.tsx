@@ -63,7 +63,7 @@ export function buildTacticsPlayerContextMenuItems({
       icon: <ShieldAlert className="h-4 w-4" />,
       onClick: onClearSelection,
     });
-  } else if (onTacticalSelect && !isUnavailableBenchPlayer) {
+  } else if (onTacticalSelect && (selectedPlayerId || !isUnavailableBenchPlayer)) {
     items.push({
       label: selectedPlayerId ? t("tactics.compareWithSelected") : t("tactics.selectForSwap"),
       icon: <Shuffle className="h-4 w-4" />,

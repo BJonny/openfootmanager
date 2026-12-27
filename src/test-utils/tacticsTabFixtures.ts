@@ -216,13 +216,16 @@ export const makeGameState = (): GameStateData => {
   };
 };
 
-/**
- * Swaps the bench defender d5 in for the centre back d1 the way the screen offers it: pick one in
- * the table, pick the other, then confirm in the comparison.
- */
+export function pickForComparison(id: string) {
+  fireEvent.contextMenu(screen.getByTestId(new RegExp(`^(xi-row|bench-player)-${id}$`)));
+  fireEvent.click(
+    screen.getByRole("menuitem", { name: /^tactics\.(selectForSwap|compareWithSelected)$/ }),
+  );
+}
+
 export const swapBenchDefenderIn = () => {
-  fireEvent.click(screen.getByTestId("swap-player-d5"));
-  fireEvent.click(screen.getByTestId("swap-player-d1"));
+  pickForComparison("d5");
+  pickForComparison("d1");
   fireEvent.click(screen.getByRole("button", { name: "tactics.confirmSwap" }));
 };
 
