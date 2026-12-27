@@ -1,3 +1,4 @@
+import { LivePitch } from "./LivePitch";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -152,6 +153,18 @@ describe("MatchLive", () => {
     );
   });
   afterEach(() => vi.useRealTimers());
+
+  /** Given a live match, when the pitch is opened, then it shares the live controls and commentary remains available. */
+  it("shows a 2D pitch alongside the other live views", () => {
+    renderLive();
+    fireEvent.click(screen.getByRole("button", { name: "match.pitch2d" }));
+    const pitch = screen.getByRole("region", { name: "match.pitch2d" });
+    expect(within(pitch).getByRole("img")).toHaveAccessibleName(/home.*away/);
+    expect(screen.getByRole("button", { name: /^match\.pause/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "match.events" }));
+    expect(screen.getByRole("region", { name: "match.events" })).toBeVisible();
+    expect(stepCalls()).toHaveLength(0);
+  });
 
   /**
    * Given a long match with team controls and many key events
@@ -741,4 +754,42 @@ describe("MatchLive", () => {
     expect(subs).not.toHaveAccessibleDescription();
     expect(screen.queryByText("match.subsClosed")).toBeNull();
   });
+});
+
+const goal: MatchEvent = {
+  minute: 45,
+  event_type: "Goal",
+  side: "Home",
+  zone: "AwayBox",
+  player_id: null,
+  secondary_player_id: null,
+};
+const scoringMinute = {
+  ...SNAPSHOT,
+  current_minute: 45,
+  events: [{ ...goal, event_type: "ShotBlocked" }, goal],
+};
+const pitchProps = {
+  homeColor: "red",
+  awayColor: "blue",
+  running: true,
+  numbers: new Map<string, number>(),
+};
+
+/** Given multiple shots, when the last scores, then the pitch announces the goal. */
+it("prioritises goals over earlier shots", () => {
+  render(<LivePitch {...pitchProps} snapshot={scoringMinute} pace="normal" />);
+  expect(screen.getByRole("status")).toHaveTextContent("match.eventTypes.Goal");
+});
+
+/** Given an animated goal, when speed changes, then the goal only plays once. */
+it("does not replay the same goal on a pace change", () => {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }));
+  const view = render(<LivePitch {...pitchProps} snapshot={SNAPSHOT} pace="normal" />);
+  const ball = view.container.querySelector("svg > g:last-child > g:last-child");
+  Object.defineProperty(ball, "animate", { value: animate });
+  view.rerender(<LivePitch {...pitchProps} snapshot={scoringMinute} pace="normal" />);
+  expect(animate).toHaveBeenCalledTimes(1);
+  view.rerender(<LivePitch {...pitchProps} snapshot={scoringMinute} pace="slow" />);
+  expect(animate).toHaveBeenCalledTimes(1);
 });
