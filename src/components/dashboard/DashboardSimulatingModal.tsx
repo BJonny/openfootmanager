@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useRef } from "react";
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -263,6 +263,14 @@ export default function DashboardSimulatingModal({
     listEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [digestEntries?.length]);
 
+  const autoDismiss = isDigestMode && !isInProgress && !stopReason;
+  const dismiss = useEffectEvent(() => onDismiss?.());
+  useEffect(() => {
+    if (!autoDismiss) return;
+    const timer = window.setTimeout(() => dismiss(), 1000);
+    return () => window.clearTimeout(timer);
+  }, [autoDismiss]);
+
   // Plain single-advance spinner (no digest data yet)
   if (!isDigestMode) {
     // A single day is advancing and can't be stopped: no onClose, so Escape asks for nothing.
@@ -307,6 +315,7 @@ export default function DashboardSimulatingModal({
           </div>
           <h3
             id={titleId}
+            aria-live="polite"
             className="flex-1 text-base font-heading font-bold uppercase tracking-wide text-gray-900 dark:text-white"
           >
             {isInProgress ? t("dashboard.digestAdvancing") : t("dashboard.digestDone")}
@@ -349,19 +358,6 @@ export default function DashboardSimulatingModal({
 
           <div ref={listEndRef} />
         </div>
-
-        {/* Close button when digest finished with no specific stop reason (natural end or user-aborted) */}
-        {!isInProgress && !stopReason && digestEntries && digestEntries.length > 0 && (
-          <div className="border-t border-gray-200 dark:border-navy-700 pt-4 shrink-0">
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-navy-600 dark:text-gray-300 dark:hover:bg-navy-700"
-            >
-              {t("common.close")}
-            </button>
-          </div>
-        )}
 
         {/* Action buttons pinned at the bottom */}
         {stopReason && (
