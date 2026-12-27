@@ -66,6 +66,23 @@ afterEach(async () => {
 });
 
 describe("the page harness's pages", () => {
+  /** Given the tactics table, when a player is clicked, then the profile opens on Attributes. */
+  it("opens Attributes directly from a tactics row", async () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    await act(async () => {
+      mounted = await mountPageHarness(root, "tactics", readStyleGuideOptions(""), "en");
+    });
+    const view = within(root);
+    const { playerId } = profileCase("own");
+    fireEvent.click(await view.findByTestId(new RegExp(`^(xi-row|bench-player)-${playerId}$`)));
+    expect(await view.findByRole("tab", { name: "Attributes" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(window.__pageHarness?.unanswered).toEqual([]);
+  });
+
   /**
    * Given each page the harness can mount, on the fixture career
    * When it has settled

@@ -20,6 +20,7 @@ import { MATCH_ROLE_LABEL_KEYS } from "./TacticsRoles.helpers";
 import TacticsPitchMarkings from "./TacticsPitchMarkings";
 
 interface TacticsPitchProps {
+  onOpenPlayerProfile: (playerId: string) => void;
   dragPlayer: ReturnType<typeof useLineupDrag>;
   /** The screen's one familiarity table, the one its count and its writers grade with. */
   familiarity: FamiliarityTable;
@@ -124,7 +125,7 @@ function getRoleMarkers(
 
 function getPitchMarkerClassName(isSelected: boolean, isComparing: boolean): string {
   const base =
-    "select-none [&_img]:pointer-events-none [&[draggable=true]]:cursor-grab data-drop-target:ring-2 data-drop-target:ring-on-brand data-drop-target:ring-offset-2 data-drop-target:ring-offset-chrome absolute z-20 flex w-[6rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl px-1 py-1 text-center";
+    "focus-visible:ring-2 focus-visible:ring-on-brand focus-visible:ring-offset-2 focus-visible:ring-offset-chrome select-none [&_img]:pointer-events-none [&[draggable=true]]:cursor-grab data-drop-target:ring-2 data-drop-target:ring-on-brand data-drop-target:ring-offset-2 data-drop-target:ring-offset-chrome absolute z-20 flex w-[6rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl px-1 py-1 text-center";
 
   if (isSelected) {
     return `${base} bg-accent-500/15 ring-2 ring-accent-300/60 shadow-lg`;
@@ -151,6 +152,7 @@ function getPitchDisplayName(player: PlayerData): string {
 
 export default function TacticsPitch({
   dragPlayer,
+  onOpenPlayerProfile,
   familiarity,
   lineupReady,
   formation,
@@ -227,10 +229,7 @@ export default function TacticsPitch({
             );
           })}
         </ul>
-        <div
-          aria-hidden="true"
-          className="relative mx-auto w-full max-w-[36rem] overflow-hidden rounded-[1.5rem] border border-primary-500/20 bg-linear-to-b from-primary-500 to-primary-700 shadow-inner"
-        >
+        <div className="relative mx-auto w-full max-w-[36rem] overflow-hidden rounded-[1.5rem] border border-primary-500/20 bg-linear-to-b from-primary-500 to-primary-700 shadow-inner">
           <div className="aspect-[8/10] min-h-[35rem] w-full">
             <TacticsPitchMarkings tacticsPhase={tacticsPhase} />
 
@@ -256,7 +255,10 @@ export default function TacticsPitch({
                   />
 
                   {player ? (
-                    <div
+                    <button
+                      type="button"
+                      aria-label={getPitchDisplayName(player)}
+                      onClick={() => onOpenPlayerProfile(player.id)}
                       {...dragPlayer(player)}
                       data-testid={`pitch-player-${player.id}`}
                       className={getPitchMarkerClassName(
@@ -274,7 +276,7 @@ export default function TacticsPitch({
                         hidePortrait
                         markers={getRoleMarkers(matchRoles, player.id)}
                       />
-                    </div>
+                    </button>
                   ) : (
                     <div className="absolute z-20 flex w-[4.5rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center text-center">
                       <div className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-white/28 bg-black/12 text-[10px] font-heading font-bold uppercase tracking-[0.18em] text-white/70">

@@ -76,6 +76,8 @@ export default function TacticsLineupSection({
     handlePromoteBenchPlayer,
   } = state;
 
+  const openAttributes = (id: string) => onSelectPlayer(id, { openAttributes: true });
+
   return (
     <TacticsLineupFrame
       table={
@@ -94,7 +96,7 @@ export default function TacticsLineupSection({
           }}
           onRoleChange={onRoleChange}
           onSlotPositionChange={onSlotPositionChange}
-          onOpenPlayerProfile={onSelectPlayer}
+          onOpenPlayerProfile={openAttributes}
           onAssignMatchRole={(role, playerId) => {
             void handleAssignMatchRole(role, playerId);
           }}
@@ -112,6 +114,7 @@ export default function TacticsLineupSection({
       }
       pitch={
         <TacticsPitch
+          onOpenPlayerProfile={openAttributes}
           dragPlayer={state.dragPlayer}
           familiarity={familiarity}
           lineupReady={lineupReady}

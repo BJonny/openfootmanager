@@ -226,8 +226,10 @@ describe("TacticsTab preset selection", { timeout: TACTICS_TAB_CASE_TIMEOUT_MS }
       "a swap of two starters",
       "set_starting_xi",
       async () => {
-        fireEvent.click(await screen.findByTestId("xi-player-d1"));
-        fireEvent.click(screen.getByTestId("xi-player-d2"));
+        fireEvent.contextMenu(await screen.findByTestId("xi-row-d1"));
+        fireEvent.click(screen.getByRole("menuitem", { name: "Select for swap" }));
+        fireEvent.contextMenu(screen.getByTestId("xi-row-d2"));
+        fireEvent.click(screen.getByRole("menuitem", { name: "Compare with selected" }));
         fireEvent.click(await screen.findByRole("button", { name: "Confirm swap" }));
       },
     ],

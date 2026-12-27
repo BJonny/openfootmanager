@@ -12,6 +12,7 @@ import {
   makeGameState,
   makePlayer,
   makeTeam,
+  pickForComparison,
   swapBenchDefenderIn,
 } from "../../test-utils/tacticsTabFixtures";
 
@@ -195,9 +196,9 @@ describe("TacticsTab", () => {
       command === "get_squad" ? state.players : state,
     );
     render(<TacticsTab gameState={state} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />);
-    const [calledUp] = await screen.findAllByRole("button", { name: /Called Youth/i });
-    fireEvent.click(calledUp);
-    fireEvent.click(screen.getAllByRole("button", { name: /Bench DEF/ })[0]);
+    await screen.findByText("Called Youth");
+    pickForComparison("called");
+    pickForComparison("d5");
     expect(screen.getByText("tactics.selectedPlayer")).toBeInTheDocument();
     expect(screen.getAllByText("Called Youth", { selector: "p" }).length).toBeGreaterThan(0);
   });
@@ -387,8 +388,8 @@ describe("TacticsTab", () => {
     );
 
     // Modal requires two players — select f1 then m1 to open comparison
-    fireEvent.click(screen.getByTestId("xi-player-f1"));
-    fireEvent.click(screen.getByTestId("xi-player-m1"));
+    pickForComparison("f1");
+    pickForComparison("m1");
 
     // The table names positions too (its badges' full names), so look in the comparison itself.
     const comparison = within(screen.getByRole("dialog"));
@@ -442,8 +443,8 @@ describe("TacticsTab", () => {
           <TacticsTab gameState={state} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />,
         );
         await act(async () => {});
-        fireEvent.click(screen.getByTestId("pitch-bench-player-d5"));
-        fireEvent.click(screen.getByTestId("xi-player-d2"));
+        pickForComparison("d5");
+        pickForComparison("d2");
         expect(screen.getByText("tactics.comparePlayer")).toBeInTheDocument();
         if (squadInFlight) {
           mockedInvoke.mockReset();
@@ -504,12 +505,12 @@ describe("TacticsTab", () => {
     );
     await act(async () => {}); // the squad has answered for this revision
 
-    fireEvent.click(screen.getByTestId("pitch-bench-player-d5"));
+    pickForComparison("d5");
 
     // Modal only opens after both players are selected
     expect(screen.queryByText("tactics.selectedPlayer")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("xi-player-d2"));
+    pickForComparison("d2");
 
     expect(mockedInvoke).not.toHaveBeenCalledWith("set_starting_xi", expect.anything());
     expect(screen.getByText("tactics.comparePlayer")).toBeInTheDocument();
@@ -524,7 +525,7 @@ describe("TacticsTab", () => {
     });
   });
 
-  it("uses pitch clicks for selection and swap instead of opening the player profile", async () => {
+  it("uses the row menu for selection without opening the player profile", async () => {
     const onSelectPlayer = vi.fn();
 
     render(
@@ -536,13 +537,13 @@ describe("TacticsTab", () => {
     );
     await act(async () => {}); // the squad has answered for this revision
 
-    fireEvent.click(screen.getByTestId("xi-player-d1"));
+    pickForComparison("d1");
 
     expect(onSelectPlayer).not.toHaveBeenCalled();
     // Modal only opens after both players are selected
     expect(screen.queryByText("tactics.selectedPlayer")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("xi-player-d2"));
+    pickForComparison("d2");
 
     expect(onSelectPlayer).not.toHaveBeenCalled();
     expect(mockedInvoke).not.toHaveBeenCalledWith("set_starting_xi", expect.anything());
@@ -563,8 +564,8 @@ describe("TacticsTab", () => {
       <TacticsTab gameState={makeGameState()} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />,
     );
 
-    fireEvent.click(screen.getByTestId("xi-player-d1"));
-    fireEvent.click(screen.getByTestId("xi-player-m1"));
+    pickForComparison("d1");
+    pickForComparison("m1");
 
     expect(screen.getByText("tactics.comparePlayer")).toBeInTheDocument();
     expect(screen.getAllByText("Player m1").length).toBeGreaterThan(0);
@@ -572,7 +573,7 @@ describe("TacticsTab", () => {
     expect(screen.getByRole("button", { name: "tactics.confirmSwap" })).toBeInTheDocument();
   });
 
-  it("clicking a starter row in the left panel selects them for swap, not opening player profile", () => {
+  it("choosing Select for swap from the menu selects a starter without opening his profile", () => {
     const onSelectPlayer = vi.fn();
 
     render(
@@ -583,7 +584,7 @@ describe("TacticsTab", () => {
       />,
     );
 
-    fireEvent.click(screen.getByTestId("xi-player-d1"));
+    pickForComparison("d1");
 
     expect(onSelectPlayer).not.toHaveBeenCalled();
     // Modal stays closed until a second player is selected
@@ -716,8 +717,7 @@ describe("TacticsTab", () => {
     // opens), so the whole text is the selected role: exactly Standard, once the lineup has loaded.
     await waitFor(() => expect(tableRole).toHaveTextContent(/^tactics\.playerRoles\.Standard$/));
     expect(tableRole).not.toHaveTextContent("Poacher");
-    // And the pitch's token carries no control to disagree with it: its drawing is hidden from the
-    // accessibility tree, so look past that (`hidden`) and at anything a keyboard could reach.
+    // The pitch opens a profile without nesting another role control.
     const token = screen.getByTestId("pitch-player-m4");
     expect(within(token).queryByRole("combobox", { hidden: true })).toBeNull();
     expect(focusableIn(token)).toEqual([]);
@@ -767,8 +767,9 @@ describe("TacticsTab", () => {
 
     render(<TacticsTab gameState={gameState} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />);
 
-    fireEvent.click(await screen.findByTestId("pitch-bench-player-d5"));
-    fireEvent.click(screen.getByTestId("xi-player-d1"));
+    await screen.findByTestId("bench-player-d5");
+    pickForComparison("d1");
+    pickForComparison("d5");
 
     const confirm = await screen.findByRole("button", { name: "tactics.confirmSwap" });
     expect(confirm).toBeDisabled();
@@ -821,8 +822,8 @@ describe("TacticsTab", () => {
 
     render(<TacticsTab gameState={gameState} onSelectPlayer={vi.fn()} onGameUpdate={vi.fn()} />);
 
-    fireEvent.click(screen.getByTestId("pitch-bench-player-d5"));
-    fireEvent.click(screen.getByTestId("xi-player-d2"));
+    pickForComparison("d2");
+    pickForComparison("d5");
 
     expect(screen.getByRole("button", { name: "tactics.confirmSwap" })).toBeDisabled();
   });
