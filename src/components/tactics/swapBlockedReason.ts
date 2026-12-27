@@ -17,14 +17,14 @@ export interface SwapSide {
 }
 
 export interface SwapVerdict {
-  canConfirm: boolean;
+  nextXiIds: string[] | null;
   /** Null when the swap can be confirmed, and before a second player is picked. */
   reason: SwapBlockedReason | null;
 }
 
 /**
  * Whether swapping the two picked players can be confirmed, and if not, why. The rule is the one
- * the confirm handler holds itself to: only a starter may be swapped for an eligible bench player,
+ * the confirm handler holds itself to: a bench player must be eligible,
  * and a swap that leaves the eleven as it was is no swap.
  */
 export function swapVerdict({
@@ -36,12 +36,12 @@ export function swapVerdict({
   compare: SwapSide | null;
   startingXiIds: string[];
 }): SwapVerdict {
-  if (!selected || !compare) return { canConfirm: false, reason: null };
+  if (!selected || !compare) return { nextXiIds: null, reason: null };
 
   for (const side of [selected, compare]) {
     if (side.section !== "bench" || isMatchDayEligible(side.player)) continue;
     const kind = isRuledOutOfMatchDay(side.player) ? "unavailable" : "unchecked";
-    return { canConfirm: false, reason: { kind, playerId: side.player.id } };
+    return { nextXiIds: null, reason: { kind, playerId: side.player.id } };
   }
 
   const nextXiIds = applyLineupSwap(
@@ -51,7 +51,7 @@ export function swapVerdict({
     compare.section,
   );
   if (!nextXiIds || nextXiIds.join(",") === startingXiIds.join(",")) {
-    return { canConfirm: false, reason: { kind: "unchanged" } };
+    return { nextXiIds: null, reason: { kind: "unchanged" } };
   }
-  return { canConfirm: true, reason: null };
+  return { nextXiIds, reason: null };
 }

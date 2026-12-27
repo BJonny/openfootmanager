@@ -1,3 +1,4 @@
+import type { useLineupDrag } from "./useLineupDrag";
 import type { JSX } from "react";
 import { Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,7 @@ import { MATCH_ROLE_LABEL_KEYS } from "./TacticsRoles.helpers";
 import TacticsPitchMarkings from "./TacticsPitchMarkings";
 
 interface TacticsPitchProps {
+  dragPlayer: ReturnType<typeof useLineupDrag>;
   /** The screen's one familiarity table, the one its count and its writers grade with. */
   familiarity: FamiliarityTable;
   /** The table, the familiarity and the squad's answer are all in: tokens state a fit only then. */
@@ -122,7 +124,7 @@ function getRoleMarkers(
 
 function getPitchMarkerClassName(isSelected: boolean, isComparing: boolean): string {
   const base =
-    "absolute z-20 flex w-[6rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl px-1 py-1 text-center";
+    "select-none [&_img]:pointer-events-none [&[draggable=true]]:cursor-grab data-drop-target:ring-2 data-drop-target:ring-on-brand data-drop-target:ring-offset-2 data-drop-target:ring-offset-chrome absolute z-20 flex w-[6rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-0.5 rounded-2xl px-1 py-1 text-center";
 
   if (isSelected) {
     return `${base} bg-accent-500/15 ring-2 ring-accent-300/60 shadow-lg`;
@@ -148,6 +150,7 @@ function getPitchDisplayName(player: PlayerData): string {
 }
 
 export default function TacticsPitch({
+  dragPlayer,
   familiarity,
   lineupReady,
   formation,
@@ -210,8 +213,7 @@ export default function TacticsPitch({
       </div>
 
       <div className="p-5 sm:p-6 lg:p-7">
-        {/* The pitch only shows the eleven; every change is made in the player table. Its words
-            for a screen reader are the list below, so the drawing itself is hidden from them. */}
+        {/* The table offers keyboard swaps. This list describes the drawing to screen readers. */}
         <ul aria-label={title} className="sr-only">
           {pitchSlots.map((slot) => {
             const { text, roles } = describeSlot(slot);
@@ -255,6 +257,7 @@ export default function TacticsPitch({
 
                   {player ? (
                     <div
+                      {...dragPlayer(player)}
                       data-testid={`pitch-player-${player.id}`}
                       className={getPitchMarkerClassName(
                         selectedPlayerId === player.id,

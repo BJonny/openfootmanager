@@ -1,4 +1,5 @@
 import { MoreVertical } from "lucide-react";
+import type { useLineupDrag } from "./useLineupDrag";
 import type { JSX } from "react";
 import { type MutableRefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,6 +35,7 @@ import { buildTableRows, type TableGroup, type TableRow } from "./TacticsPlayerT
 const BADGE_FIT = { natural: "natural", can_play: "adapted", out_of_position: "out" } as const;
 
 interface TacticsPlayerTableProps {
+  dragPlayer: ReturnType<typeof useLineupDrag>;
   /** The eleven, slot by slot. */
   starters: PlayerData[];
   /** Everyone else in the first-team roster. */
@@ -324,9 +326,10 @@ function PlayerName({
       data-testid={
         section === "xi" ? `xi-player-${row.player.id}` : `pitch-bench-player-${row.player.id}`
       }
+      {...props.dragPlayer(row.player)}
       aria-pressed={row.player.id === props.selectedPlayerId}
       onClick={() => props.onTacticalSelect(row.player.id, section)}
-      className="inline-flex min-w-0 items-center gap-2 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+      className="select-none [&_img]:pointer-events-none [&[draggable=true]]:cursor-grab data-drop-target:ring-2 data-drop-target:ring-focus inline-flex min-w-0 items-center gap-2 rounded text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
     >
       <PlayerAvatar player={row.player} />
       <span className="truncate font-semibold">

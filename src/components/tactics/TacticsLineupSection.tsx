@@ -17,6 +17,7 @@ function slotPositionsByIndex(slots: readonly { index: number; position: string 
 /** What the lineup region reads and drives of the Tactics tab's lineup state. */
 export type TacticsLineupState = Pick<
   ReturnType<typeof useTacticsLineup>,
+  | "dragPlayer"
   | "startingXI"
   | "bench"
   | "pitchSlots"
@@ -47,11 +48,6 @@ interface TacticsLineupSectionProps {
   onSelectPlayer: (id: string, options?: PlayerSelectionOptions) => void;
 }
 
-/**
- * The lineup region of the Tactics tab: the player table, where every change is made, and the pitch
- * that only shows the eleven, inside their frame, with the table's callbacks that turn their events into the lineup state's operations (each is a promise the
- * screen does not wait on).
- */
 export default function TacticsLineupSection({
   state,
   playerRoles,
@@ -84,6 +80,7 @@ export default function TacticsLineupSection({
     <TacticsLineupFrame
       table={
         <TacticsPlayerTable
+          dragPlayer={state.dragPlayer}
           starters={startingXI}
           others={bench}
           slotPositions={slotPositionsByIndex(pitchSlots)}
@@ -114,8 +111,8 @@ export default function TacticsLineupSection({
         />
       }
       pitch={
-        // The pitch shows the eleven; every change is made in the table.
         <TacticsPitch
+          dragPlayer={state.dragPlayer}
           familiarity={familiarity}
           lineupReady={lineupReady}
           formation={formation}

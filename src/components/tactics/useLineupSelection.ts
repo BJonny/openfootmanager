@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 
 import type { PlayerData } from "../../store/gameStore";
-import { applyLineupSwap, type SquadSection } from "../squad/SquadTab.helpers";
+import type { SquadSection } from "../squad/SquadTab.helpers";
+import { useLineupDrag } from "./useLineupDrag";
 import { swapVerdict } from "./swapBlockedReason";
 import { getSelectedAndComparePlayers } from "./TacticsTab.helpers";
 
 interface UseLineupSelectionArgs {
+  lineupReady: boolean;
   playersById: Map<string, PlayerData>;
   startingXiIds: string[];
   /** Saves a new eleven; false when it was not saved, so the selection is kept. */
@@ -18,6 +20,7 @@ interface UseLineupSelectionArgs {
  * (#1426).
  */
 export function useLineupSelection({
+  lineupReady,
   playersById,
   startingXiIds,
   persistStartingXI,
@@ -49,7 +52,7 @@ export function useLineupSelection({
       }),
     [comparePlayer, comparePlayerSection, selectedPlayer, selectedPlayerSection, startingXiIds],
   );
-  const canConfirmSwap = swap.canConfirm;
+  const canConfirmSwap = swap.nextXiIds !== null;
   const swapBlockedReason = swap.reason;
 
   function clearLineupSelection(): void {
@@ -89,28 +92,11 @@ export function useLineupSelection({
     setComparePlayerSection(section);
   }
 
-  async function handleConfirmSwap(): Promise<void> {
-    if (!selectedPlayerId || !selectedPlayerSection || !comparePlayerId || !comparePlayerSection) {
-      return;
-    }
-
-    if (!canConfirmSwap) {
-      return;
-    }
-
-    const nextXiIds = applyLineupSwap(
-      startingXiIds,
-      { id: selectedPlayerId, from: selectedPlayerSection },
-      comparePlayerId,
-      comparePlayerSection,
-    );
-
-    if (!nextXiIds || nextXiIds.join(",") === startingXiIds.join(",")) {
-      return;
-    }
-
-    if (await persistStartingXI(nextXiIds)) clearLineupSelection();
+  async function saveSwap(nextXiIds: string[] | null): Promise<void> {
+    if (nextXiIds && (await persistStartingXI(nextXiIds))) clearLineupSelection();
   }
+
+  const dragPlayer = useLineupDrag(lineupReady, playersById, startingXiIds, saveSwap);
 
   return {
     selectedPlayer,
@@ -121,6 +107,7 @@ export function useLineupSelection({
     swapBlockedReason,
     clearLineupSelection,
     handleLineupPlayerClick,
-    handleConfirmSwap,
+    handleConfirmSwap: () => saveSwap(swap.nextXiIds),
+    dragPlayer,
   };
 }
